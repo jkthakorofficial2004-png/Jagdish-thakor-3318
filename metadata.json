@@ -1,0 +1,6 @@
+{
+  "name": "Daily Water Tracker",
+  "description": "Track your daily water intake, customize hydration goals, and view your progress over time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

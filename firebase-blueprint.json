@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "waterGoal": {
+      "title": "Water Goal",
+      "description": "User's daily water intake goal and preferences",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "dailyTarget": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "dailyTarget",
+        "updatedAt"
+      ]
+    },
+    "waterLog": {
+      "title": "Water Log",
+      "description": "An entry representing a single drink event",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "integer"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "userId",
+        "amount",
+        "timestamp"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{userId}/goals": {
+      "schema": "waterGoal",
+      "description": "User's individual daily goal config documents"
+    },
+    "users/{userId}/logs": {
+      "schema": "waterLog",
+      "description": "User's individual water consumption entries"
+    }
+  }
+}

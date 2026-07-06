@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable core helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation helpers
+    function isValidGoal(data) {
+      return data.keys().hasAll(['userId', 'dailyTarget', 'updatedAt']) 
+        && data.keys().size() == 3
+        && data.userId == request.auth.uid
+        && data.dailyTarget is int
+        && data.dailyTarget >= 500
+        && data.dailyTarget <= 10000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLog(data) {
+      return data.keys().hasAll(['userId', 'amount', 'timestamp', 'type'])
+        && (data.keys().size() == 4 || (data.keys().size() == 5 && data.keys().hasAll(['note'])))
+        && data.userId == request.auth.uid
+        && data.amount is int
+        && data.amount >= 1
+        && data.amount <= 5000
+        && data.type is string
+        && data.type.size() <= 50
+        && (!data.keys().hasAll(['note']) || (data.note is string && data.note.size() <= 200))
+        && data.timestamp == request.time;
+    }
+
+    // Match patterns for water tracker collections
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) && isValidId(userId);
+
+      match /goals/{goalId} {
+        allow read: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(goalId) && isValidGoal(incoming());
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(goalId) && isValidGoal(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['dailyTarget', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(goalId);
+      }
+
+      match /logs/{logId} {
+        allow read: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(logId) && isValidLog(incoming());
+        allow update: if false; // Water logs are immutable; users can only delete and re-add.
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      }
+    }
+  }
+}
